@@ -9,7 +9,7 @@ HEADER_PATTERN = re.compile(
     r'^bestips updated at#\d{4}-\d{2}-\d{2} \d{2}:\d{2}$'
 )
 ENTRY_PATTERN = re.compile(
-    r'^(\d{1,3}(?:\.\d{1,3}){3}):443#([A-Z]{2})$'
+    r'^(\d{1,3}(?:\.\d{1,3}){3}):443#([A-Z]{2}(?:-[A-Z]{3})?)$'
 )
 
 
