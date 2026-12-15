@@ -26,21 +26,21 @@ VALIDATOR = load_module(
 
 EXPECTED_SOURCES = {
     # 老牌网站
-    'https://www.wetest.vip/page/cloudfront/address_v4.html': 'WeTest',
-    'https://api.uouin.com/cloudflare.html': 'UOUIN',
+    'https://www.wetest.vip/page/cloudfront/address_v4.html': '测速站',
+    'https://api.uouin.com/cloudflare.html': '麒麟',
     'https://vps789.com/openApi/cfIpApi': 'VPS789',
-    'https://api.4ce.cn/api/bestCFIP': 'vvhan',
+    'https://api.4ce.cn/api/bestCFIP': 'vvHan',
     # 第三方维护（bestcf 已筛选清单）
-    'https://bestcf.pages.dev/tiancheng/all.txt': 'Tiancheng',
-    'https://bestcf.pages.dev/xinyitang3/ipv4.txt': 'Mia',
+    'https://bestcf.pages.dev/tiancheng/all.txt': '天诚',
+    'https://bestcf.pages.dev/xinyitang3/ipv4.txt': '心意堂',
     'https://bestcf.pages.dev/cfyes/ipv4.txt': 'CFYes',
     'https://bestcf.pages.dev/cmliu/all.txt': 'CM',
-    'https://bestcf.pages.dev/lzj/all.txt': 'LZJ',
+    'https://bestcf.pages.dev/lzj/all.txt': '辣子鸡',
     'https://bestcf.pages.dev/nirevil/ipv4.txt': 'NiREvil',
     'https://bestcf.pages.dev/ircf/ipv4.txt': 'IRCF',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/SG.txt': 'Gslege-SG',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/DE.txt': 'Gslege-DE',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/US.txt': 'Gslege-US',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/SG.txt': 'Gslege',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/DE.txt': 'Gslege',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/US.txt': 'Gslege',
     'https://raw.githubusercontent.com/ymyuuu/IPDB/refs/heads/main/BestCF/bestcfv4.txt': 'IPDB',
 }
 
