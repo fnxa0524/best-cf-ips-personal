@@ -5,6 +5,8 @@
 
 import ipaddress
 import re
+import socket
+import ssl
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
@@ -153,7 +155,7 @@ def apply_region_quota(locations: dict[str, str]) -> dict[str, str]:
     selected: dict[str, str] = {}
     for region, quota in REGION_QUOTA.items():
         region_ips = sorted(
-            (ip for ip, country in locations.items() if country == region),
+            (ip for ip, country in locations.items() if country.split('-')[0] == region),
             key=ipaddress.ip_address,
         )
         used_24: set[str] = set()
@@ -165,16 +167,45 @@ def apply_region_quota(locations: dict[str, str]) -> dict[str, str]:
             if prefix24 in used_24:
                 continue
             used_24.add(prefix24)
-            selected[ip] = region
+            selected[ip] = locations[ip]
             picked += 1
         for ip in region_ips:
             if picked >= quota:
                 break
             if ip in selected:
                 continue
-            selected[ip] = region
+            selected[ip] = locations[ip]
             picked += 1
     return selected
+
+
+def check_alive_colo(ip: str) -> tuple[str, str | None]:
+    """TCP+TLS to the IP with SNI cloudflare.com; return CF colo if alive."""
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        with socket.create_connection((ip, 443), timeout=6) as raw:
+            with ctx.wrap_socket(raw, server_hostname='cloudflare.com') as tls:
+                tls.sendall(b'GET /cdn-cgi/trace HTTP/1.1\r\nHost: cloudflare.com\r\nConnection: close\r\n\r\n')
+                data = tls.recv(4096).decode(errors='ignore')
+        m = re.search(r'colo=([A-Z]{3})', data)
+        return ip, (m.group(1) if m else None)
+    except OSError:
+        return ip, None
+
+
+def filter_alive(locations: dict[str, str]) -> dict[str, str]:
+    """Drop IPs that do not answer as Cloudflare; label region-colo."""
+    alive: dict[str, str] = {}
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        futures = {pool.submit(check_alive_colo, ip): ip for ip in locations}
+        for future in as_completed(futures):
+            ip, colo = future.result()
+            if colo:
+                alive[ip] = f'{locations[ip]}-{colo}'
+    print(f'Alive check: {len(alive)}/{len(locations)} answered as Cloudflare')
+    return alive
 
 
 def write_output(locations: dict[str, str]) -> None:
@@ -212,6 +243,10 @@ def main() -> int:
 
     print('Querying locations...')
     locations = enrich_locations(all_ips)
+    locations = filter_alive(locations)
+    if not locations:
+        print('No alive IPs, existing output remains unchanged')
+        return 1
     write_output(locations)
     print(f'\n{len(locations)} IPs written to {OUTPUT_FILE}')
     return 0
