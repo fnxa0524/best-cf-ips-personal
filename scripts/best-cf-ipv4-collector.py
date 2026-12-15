@@ -35,7 +35,6 @@ SOURCES: dict[str, str] = {
     'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/DE.txt': 'Gslege-DE',
     'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/US.txt': 'Gslege-US',
     'https://raw.githubusercontent.com/ymyuuu/IPDB/refs/heads/main/BestCF/bestcfv4.txt': 'IPDB',
-    'https://776771.xyz/all.txt': '776771',
 }
 
 PORT: str = '443'
