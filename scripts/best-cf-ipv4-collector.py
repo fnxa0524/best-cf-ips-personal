@@ -167,7 +167,7 @@ def apply_region_quota(locations: dict[str, str]) -> dict[str, str]:
     selected: dict[str, str] = {}
     for region, quota in REGION_QUOTA.items():
         region_ips = sorted(
-            (ip for ip, country in locations.items() if country.split('-')[0] == REGION_CN.get(region, region)),
+            (ip for ip, country in locations.items() if country.split('-')[0] in (region, REGION_CN.get(region, region))),
             key=ipaddress.ip_address,
         )
         used_24: set[str] = set()
