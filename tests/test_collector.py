@@ -131,7 +131,7 @@ class CollectorTests(unittest.TestCase):
             f'1.2.3.{i}': 'JP' for i in range(1, 10)
         }
         result = COLLECTOR.apply_region_quota(locations)
-        self.assertEqual(len(result), 7)
+        self.assertEqual(len(result), 8)
         self.assertEqual(set(result.values()), {'JP'})
 
     def test_all_expected_source_examples_are_global_ipv4(self):
