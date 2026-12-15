@@ -42,11 +42,11 @@ PORT: str = '443'
 # EDT 大号地址池精简（2026-10-28）：只保留这三个地区并限量，
 # 丢弃 HK/KR/TW；同地区优先跨 /24 分散，不足时用剩余 IP 补齐。
 REGION_QUOTA: dict[str, int] = {
-    'JP': 8,
-    'SG': 6,
-    'HK': 6,
-    'KR': 4,
-    'TW': 4,
+    'JP': 10,
+    'SG': 8,
+    'HK': 8,
+    'KR': 5,
+    'TW': 5,
     'US': 4,
 }
 HEADERS: dict[str, str] = {
