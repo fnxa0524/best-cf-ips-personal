@@ -19,27 +19,28 @@ from urllib3.util import Retry
 
 SOURCES: dict[str, str] = {
     # 老牌网站
-    'https://www.wetest.vip/page/cloudfront/address_v4.html': 'WeTest',
-    'https://api.uouin.com/cloudflare.html': 'UOUIN',
+    'https://www.wetest.vip/page/cloudfront/address_v4.html': '测速站',
+    'https://api.uouin.com/cloudflare.html': '麒麟',
     'https://vps789.com/openApi/cfIpApi': 'VPS789',
-    'https://api.4ce.cn/api/bestCFIP': 'vvhan',
+    'https://api.4ce.cn/api/bestCFIP': 'vvHan',
     # 第三方维护（bestcf 已筛选清单）
-    'https://bestcf.pages.dev/tiancheng/all.txt': 'Tiancheng',
-    'https://bestcf.pages.dev/xinyitang3/ipv4.txt': 'Mia',
+    'https://bestcf.pages.dev/tiancheng/all.txt': '天诚',
+    'https://bestcf.pages.dev/xinyitang3/ipv4.txt': '心意堂',
     'https://bestcf.pages.dev/cfyes/ipv4.txt': 'CFYes',
     'https://bestcf.pages.dev/cmliu/all.txt': 'CM',
-    'https://bestcf.pages.dev/lzj/all.txt': 'LZJ',
+    'https://bestcf.pages.dev/lzj/all.txt': '辣子鸡',
     'https://bestcf.pages.dev/nirevil/ipv4.txt': 'NiREvil',
     'https://bestcf.pages.dev/ircf/ipv4.txt': 'IRCF',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/SG.txt': 'Gslege-SG',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/DE.txt': 'Gslege-DE',
-    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/US.txt': 'Gslege-US',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/SG.txt': 'Gslege',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/DE.txt': 'Gslege',
+    'https://raw.githubusercontent.com/gslege/CloudflareIP/refs/heads/main/US.txt': 'Gslege',
     'https://raw.githubusercontent.com/ymyuuu/IPDB/refs/heads/main/BestCF/bestcfv4.txt': 'IPDB',
 }
 
 PORT: str = '443'
 # EDT 大号地址池精简（2026-10-28）：只保留这三个地区并限量，
 # 丢弃 HK/KR/TW；同地区优先跨 /24 分散，不足时用剩余 IP 补齐。
+REGION_CN: dict[str, str] = {'JP': '日本', 'SG': '新加坡', 'HK': '香港', 'KR': '韩国', 'TW': '台湾', 'US': '美国'}
 REGION_QUOTA: dict[str, int] = {
     'JP': 10,
     'SG': 8,
@@ -119,14 +120,15 @@ def beijing_timestamp() -> str:
     ).strftime('%Y-%m-%d %H:%M')
 
 
-def collect_ips(session: requests.Session) -> set[str]:
+def collect_ips(session: requests.Session) -> dict[str, str]:
     """Collect IPv4 addresses from every source in sequence."""
-    all_ips: set[str] = set()
+    all_ips: dict[str, str] = {}
     for url, name in SOURCES.items():
         try:
             text = fetch(session, url)
             ips = extract_ipv4(text)
-            all_ips.update(ips)
+            for ip in ips:
+                all_ips.setdefault(ip, name)
             print(f'  [{name}] {len(ips)} IPv4')
         except requests.RequestException as error:
             print(f'  [{name}] failed: {error}')
@@ -165,7 +167,7 @@ def apply_region_quota(locations: dict[str, str]) -> dict[str, str]:
     selected: dict[str, str] = {}
     for region, quota in REGION_QUOTA.items():
         region_ips = sorted(
-            (ip for ip, country in locations.items() if country.split('-')[0] == region),
+            (ip for ip, country in locations.items() if country.split('-')[0] == REGION_CN.get(region, region)),
             key=ipaddress.ip_address,
         )
         used_24: set[str] = set()
@@ -205,7 +207,7 @@ def check_alive_colo(ip: str) -> tuple[str, str | None]:
         return ip, None
 
 
-def filter_alive(locations: dict[str, str]) -> dict[str, str]:
+def filter_alive(locations: dict[str, str], sources: dict[str, str] | None = None) -> dict[str, str]:
     """Drop IPs that do not answer as Cloudflare; label region-colo."""
     alive: dict[str, str] = {}
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -213,7 +215,9 @@ def filter_alive(locations: dict[str, str]) -> dict[str, str]:
         for future in as_completed(futures):
             ip, colo = future.result()
             if colo:
-                alive[ip] = f'{locations[ip]}-{colo}'
+                region_cn = REGION_CN.get(locations[ip], locations[ip])
+                src = (sources or {}).get(ip, '')
+                alive[ip] = f'{region_cn}-{src}' if src else region_cn
     print(f'Alive check: {len(alive)}/{len(locations)} answered as Cloudflare')
     return alive
 
@@ -252,8 +256,8 @@ def main() -> int:
     print(f'\n{len(all_ips)} unique IPv4')
 
     print('Querying locations...')
-    locations = enrich_locations(all_ips)
-    locations = filter_alive(locations)
+    locations = enrich_locations(set(all_ips))
+    locations = filter_alive(locations, all_ips)
     if not locations:
         print('No alive IPs, existing output remains unchanged')
         return 1
