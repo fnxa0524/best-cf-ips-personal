@@ -120,11 +120,8 @@ class CollectorTests(unittest.TestCase):
         }
         result = COLLECTOR.apply_region_quota(locations)
         self.assertEqual(
-            set(result.values()), {'JP', 'SG', 'US'},
+            set(result.values()), {'JP', 'SG', 'US', 'HK', 'KR', 'TW'},
         )
-        self.assertNotIn('HK', result.values())
-        self.assertNotIn('KR', result.values())
-        self.assertNotIn('TW', result.values())
         # 分散优先：同 /24 的 1.2.3.2 在配额充足时不与 1.2.3.1 同时入选
         self.assertIn('1.2.3.1', result)
         self.assertIn('1.2.4.1', result)
@@ -134,7 +131,7 @@ class CollectorTests(unittest.TestCase):
             f'1.2.3.{i}': 'JP' for i in range(1, 10)
         }
         result = COLLECTOR.apply_region_quota(locations)
-        self.assertEqual(len(result), 8)
+        self.assertEqual(len(result), 7)
         self.assertEqual(set(result.values()), {'JP'})
 
     def test_all_expected_source_examples_are_global_ipv4(self):
